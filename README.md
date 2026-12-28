@@ -10,7 +10,6 @@ You can choose one of six looks and change the font, color, position, size, and 
 
 - **The FFXIV User Agreement prohibits third-party tools.** Use this at your own risk.
 - This is an unofficial plugin. It has only been tested on one PC, with the Japanese game client.
-- **It has not been checked with a real battle countdown yet**, only with its own samples.
 - After a major game update, it may not work until a new version is released.
 - The game's own countdown sounds from 5 seconds stay as they are.
 
@@ -56,7 +55,6 @@ Please open an [issue](https://github.com/xozpLe4f/CountdownFlare/issues) and de
 
 - **FF14の利用規約は、外部ツールの使用を禁止しています。** 自己責任でお使いください。
 - 非公式のプラグインです。動作を確かめたのは、PC1台と日本語版のゲームだけです。
-- **本物の戦闘開始カウントでの動きは、まだ確かめていません。** 確かめたのは、プラグインの見本での動きです。
 - ゲームの大型アップデートの後は、修正版が出るまで使えないことがあります。
 - 残り5秒からのゲーム標準の音は、そのまま鳴ります。
 
