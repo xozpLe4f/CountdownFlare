@@ -50,7 +50,6 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
     private const float Column = 330f;
     private const float Second = Right - Column;
     private const float Foot = Height - 28f;
-    private const float Radius = 14f;
 
     /// <summary>上の見本と、演出を選ぶ絵の、カウントの基準の長さ。</summary>
     private const float StageUnit = 74f;
@@ -116,12 +115,13 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
         (now, screen) = (nowMs, screenSize);
         CloseRequested = false;
         ui.Begin(topLeft, scale);
-        ui.Accent = Theme.AccentOf(settings);
 
         DrawHead();
         DrawSide();
+        ui.Fill(0f, Head - 1f, Width, 1f, Theme.Line);
+        ui.Fill(Side - 1f, Head, 1f, Height - Head, Theme.Line);
         DrawStage();
-        ui.Fill(Side, Top, Main, Height - Top, Theme.Surface, Radius, ImDrawFlags.RoundCornersBottomRight);
+        ui.Fill(Side, Top, Main, Height - Top, Theme.Surface, Theme.WindowCorner, ImDrawFlags.RoundCornersBottomRight);
         switch (page)
         {
             case Page.Look: DrawLooks(); break;
@@ -130,6 +130,7 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
             default: DrawPlace(); break;
         }
 
+        ui.Frame(0f, 0f, Width, Height, Theme.Line, Theme.WindowCorner, 1f);
         if (unsaved && !ImGui.IsAnyItemActive()) Save();
     }
 
@@ -140,7 +141,7 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
     private void DrawHead()
     {
         var label = Words.ShowCountdown;
-        ui.Fill(0f, 0f, Width, Head, Theme.Side, Radius, ImDrawFlags.RoundCornersTop);
+        ui.Fill(0f, 0f, Width, Head, Theme.Side, Theme.WindowCorner, ImDrawFlags.RoundCornersTop);
         ui.Text(24f, Head / 2f, "CountdownFlare", Theme.Text, UiFont.Heading);
 
         var close = Width - 48f;
@@ -153,7 +154,7 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
         }
 
         if (ui.Press("close", close, 11f, 34f, 34f, out var hovered)) CloseRequested = true;
-        if (hovered) ui.Fill(close, 11f, 34f, 34f, Theme.Hover, 8f);
+        if (hovered) ui.Fill(close, 11f, 34f, 34f, Theme.Hover, Theme.Corner);
         var cross = hovered ? Theme.Text : Theme.Sub;
         ui.Stroke(close + 12f, 23f, close + 22f, 33f, cross, 2f);
         ui.Stroke(close + 22f, 23f, close + 12f, 33f, cross, 2f);
@@ -179,13 +180,13 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
 
     private void DrawSide()
     {
-        ui.Fill(0f, Head, Side, Height - Head, Theme.Side, Radius, ImDrawFlags.RoundCornersBottomLeft);
+        ui.Fill(0f, Head, Side, Height - Head, Theme.Side, Theme.WindowCorner, ImDrawFlags.RoundCornersBottomLeft);
         for (var i = 0; i < Pages.Length; i++)
         {
             var top = 64f + (i * 46f);
             var here = Pages[i] == page;
             var pressed = ui.Press($"page.{i}", 12f, top, 160f, 42f, out var hovered);
-            if (here) ui.Fill(12f, top, 160f, 42f, Theme.Raise, 8f);
+            if (here) ui.Fill(0f, top, Side, 42f, Theme.Raise);
             ui.Text(24f, top + 21f, NameOf(Pages[i]), here || hovered ? Theme.Text : Theme.Sub);
             if (!pressed || here) continue;
             page = Pages[i];
@@ -251,15 +252,16 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
             var (left, top) = (Left + (column * (width + gap)), Top + 20f + (row * (height + gap)));
             var here = settings.Look == look;
             var pressed = ui.Press($"look.{i}", left, top, width, height, out var hovered);
-            ui.Fill(left, top, width, height, Theme.Plate, 10f);
-            ui.Fill(left, top, width, 20f, Theme.SkyTop, 10f, ImDrawFlags.RoundCornersTop);
+            ui.Fill(left, top, width, height, Theme.Plate, Theme.Corner);
+            ui.Fill(left, top, width, 20f, Theme.SkyTop, Theme.Corner, ImDrawFlags.RoundCornersTop);
             ui.Shade(left, top + 10f, width, picture - 10f, Theme.SkyTop, Theme.SkyBottom);
             ui.List.PushClipRect(ui.At(left + 1f, top + 1f), ui.At(left + width - 1f, top + picture), true);
             cards[i].Draw(ui.List, ui.At(left + (width / 2f), top + (picture / 2f)), CardUnit * ui.Scale, look, settings.Face, settings.Color, scene);
             ui.List.PopClipRect();
-            ui.Text(left + 14f, top + 140f, Words.NameOf(look), Theme.Text);
-            ui.Text(left + 14f, top + 162f, Words.NoteOf(look), Theme.Sub, UiFont.Small);
-            ui.Frame(left, top, width, height, here ? ui.Accent : hovered ? Theme.Hover : Theme.Line, 10f, 2f);
+            if (here) ui.Fill(left, top + picture, width, height - picture, ui.Accent);
+            ui.Text(left + 14f, top + 140f, Words.NameOf(look), here ? Theme.Ink : Theme.Text);
+            ui.Text(left + 14f, top + 162f, Words.NoteOf(look), here ? Theme.PickSub : Theme.Sub, UiFont.Small);
+            ui.Frame(left, top, width, height, here ? ui.Accent : hovered ? Theme.Hover : Theme.Line, Theme.Corner, 1f);
             if (!pressed || here) continue;
             settings.Look = look;
             Commit(StageSample.Numbers);
@@ -289,7 +291,8 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
             }
 
             faces[i].DrawNumber(ui.List, ui.At(left + (width / 2f), top + 32f), 42f * ui.Scale, 90f * ui.Scale, settings.Look, face, settings.Color, "4", ".2");
-            ui.TextCenter(left + (width / 2f), top + 68f, Words.NameOf(face), here ? Theme.Text : Theme.Sub, UiFont.Small);
+            if (here) ui.Fill(left, top + 54f, width, 34f, ui.Accent);
+            ui.TextCenter(left + (width / 2f), top + 71f, Words.NameOf(face), here ? Theme.Ink : Theme.Sub, UiFont.Small);
         }
 
         ui.Text(Second, Top + 30f, Words.Color, Theme.Sub, UiFont.Small);
@@ -305,9 +308,10 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
                 Commit(StageSample.Numbers);
             }
 
+            if (here) ui.Fill(left, top, width, 48f, ui.Accent, Theme.Corner);
             var palette = Theme.PaletteOf(settings.Look, color);
             ui.Chip(left + 25f, top + 24f, 11f, palette.Main, palette.Glow);
-            ui.Text(left + 48f, top + 24f, Words.NameOf(color), here ? Theme.Text : Theme.Sub, UiFont.Small);
+            ui.Text(left + 48f, top + 24f, Words.NameOf(color), here ? Theme.Ink : Theme.Sub, UiFont.Small);
         }
 
         ui.Text(Left, Foot, Words.AutoNote, Theme.Sub, UiFont.Small);
@@ -320,8 +324,8 @@ internal sealed class SettingsView(Settings settings, Func<CountView> newView, I
     private bool Tile(string id, float left, float top, float width, float height, bool here)
     {
         var pressed = ui.Press(id, left, top, width, height, out var hovered);
-        ui.Fill(left, top, width, height, Theme.Plate, 10f);
-        ui.Frame(left, top, width, height, here ? ui.Accent : hovered ? Theme.Hover : Theme.Line, 10f, 2f);
+        ui.Fill(left, top, width, height, Theme.Plate, Theme.Corner);
+        ui.Frame(left, top, width, height, here ? ui.Accent : hovered ? Theme.Hover : Theme.Line, Theme.Corner, 1f);
         return pressed && !here;
     }
 

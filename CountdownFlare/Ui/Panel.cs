@@ -34,7 +34,8 @@ internal sealed class Panel(IUiFonts fonts)
     /// <summary>窓を開く前に <see cref="Measure"/> を使うときだけ、先に決めておく。ふだんは <see cref="Begin"/> が決める。</summary>
     public float Scale { get; set; } = 1f;
 
-    public Rgb Accent { get; set; } = Theme.Text;
+    /// <summary>選んでいるものの色。</summary>
+    public Rgb Accent { get; set; } = Theme.Pick;
 
     public ImDrawListPtr List => list;
 
@@ -155,11 +156,11 @@ internal sealed class Panel(IUiFonts fonts)
         return pressed;
     }
 
-    /// <summary>ボタン。y は上端。strong なら、差し色で目立たせる。</summary>
+    /// <summary>ボタン。y は上端。strong なら、選んでいるものと同じ色で目立たせる。</summary>
     public bool Button(string id, string text, float x, float y, float width, float height = 36f, bool strong = false)
     {
         var pressed = Press(id, x, y, width, height, out var hovered);
-        Fill(x, y, width, height, strong ? hovered ? Rgb.Mix(Accent, Rgb.White, 0.25f) : Accent : hovered ? Theme.Hover : Theme.Raise, 8f);
+        Fill(x, y, width, height, strong ? hovered ? Rgb.Mix(Accent, Rgb.White, 0.25f) : Accent : hovered ? Theme.Hover : Theme.Raise, Theme.Corner);
         TextCenter(x + (width / 2f), y + (height / 2f), text, strong ? Theme.On(Accent) : Theme.Text);
         return pressed;
     }
@@ -192,8 +193,8 @@ internal sealed class Panel(IUiFonts fonts)
 
         var left = labelFirst ? x + text + gap : x;
         Text(labelFirst ? x : x + width + gap, y, label, Theme.Text);
-        Fill(left, y - 11f, width, 22f, Rgb.Mix(Theme.Hover, Accent, now), 11f);
-        Circle(left + 11f + (16f * now), y, 8f, Rgb.Mix(Theme.Sub, Theme.On(Accent), now));
+        Fill(left, y - 9f, width, 18f, Rgb.Mix(Theme.Hover, Accent, now), Theme.Corner);
+        Fill(left + 2f + (18f * now), y - 7f, 16f, 14f, Rgb.Mix(Theme.Sub, Theme.On(Accent), now), Theme.Corner);
         return pressed;
     }
 
@@ -203,10 +204,11 @@ internal sealed class Panel(IUiFonts fonts)
     /// </summary>
     public bool Slider(string id, string label, float x, float y, float width, ref float value, float min, float max, float step, string shown, out bool released)
     {
-        const float knob = 8f;
+        // つまみを端でも楽につかめるように、押せる範囲を左右に広げる。
+        const float reach = 8f;
         var rail = y + 21f;
         var changed = false;
-        Press(id, x - knob, rail - 11f, width + (knob * 2f), 22f, out var hot);
+        Press(id, x - reach, rail - 11f, width + (reach * 2f), 22f, out var hot);
         released = ImGui.IsItemDeactivated();
         if (ImGui.IsItemActive())
         {
@@ -220,28 +222,28 @@ internal sealed class Panel(IUiFonts fonts)
         var filled = Math.Clamp((value - min) / (max - min), 0f, 1f) * width;
         Text(x, y, label, Theme.Sub, UiFont.Small);
         TextRight(x + width, y, shown, Theme.Text, UiFont.Small);
-        Fill(x, rail - 2f, width, 4f, Theme.Raise, 2f);
-        if (filled > 1f) Fill(x, rail - 2f, filled, 4f, Accent, 2f);
-        Circle(x + filled, rail, hot ? knob + 1f : knob, Theme.Text);
+        Fill(x, rail - 1f, width, 2f, Theme.Hover);
+        if (filled > 1f) Fill(x, rail - 1f, filled, 2f, Accent);
+        var tall = hot ? 18f : 16f;
+        Fill(x + filled - 3f, rail - (tall / 2f), 6f, tall, Theme.Text, Theme.Corner);
         return changed;
     }
 
     /// <summary>横に並んだ選択肢から1つを選ぶ。選び直されたら、その番号を返す。</summary>
     public int? Choose(string id, ReadOnlySpan<string> options, float x, float y, float width, int current)
     {
-        const float edge = 3f;
-        const float gap = 2f;
-        const float height = 30f;
-        var cell = (width - (edge * 2f) - (gap * (options.Length - 1))) / options.Length;
+        // 選択肢の間は、1ピクセルの隙間だけで区切る。
+        const float gap = 1f;
+        const float height = 36f;
+        var cell = (width - (gap * (options.Length - 1))) / options.Length;
         int? chosen = null;
-        Fill(x, y, width, (edge * 2f) + height, Theme.Raise, 8f);
         for (var i = 0; i < options.Length; i++)
         {
-            var left = x + edge + (i * (cell + gap));
-            var pressed = Press($"{id}.{i}", left, y + edge, cell, height, out var hovered);
-            if (i == current) Fill(left, y + edge, cell, height, Accent, 6f);
-            else if (pressed) chosen = i;
-            TextCenter(left + (cell / 2f), y + edge + (height / 2f), options[i], i == current ? Theme.On(Accent) : hovered ? Theme.Text : Theme.Sub, UiFont.Small);
+            var left = x + (i * (cell + gap));
+            var pressed = Press($"{id}.{i}", left, y, cell, height, out var hovered);
+            Fill(left, y, cell, height, i == current ? Accent : hovered ? Theme.Hover : Theme.Raise);
+            if (pressed && i != current) chosen = i;
+            TextCenter(left + (cell / 2f), y + (height / 2f), options[i], i == current ? Theme.On(Accent) : hovered ? Theme.Text : Theme.Sub, UiFont.Small);
         }
 
         return chosen;
