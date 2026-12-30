@@ -14,5 +14,5 @@
   ],
   "RepoUrl": "https://github.com/xozpLe4f/CountdownFlare",
   "IconUrl": "https://raw.githubusercontent.com/xozpLe4f/CountdownFlare/main/images/icon.png",
-  "Changelog": "First release.\n\n最初の公開版です。"
+  "Changelog": "The settings window is now black and grey instead of navy, with simpler buttons and switches. The layout, your settings, and the countdown itself have not changed.\n\n設定画面の色を、紺から黒とグレーに変え、ボタンやスイッチの形もすっきりさせました。配置、今の設定、カウントの見た目は変わりません。"
 }
